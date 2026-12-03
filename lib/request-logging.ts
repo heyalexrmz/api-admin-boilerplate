@@ -92,13 +92,18 @@ export function safeResponseHeaders(response: Response): RequestHeader[] {
 
 export async function errorResponseBodyForLog(
   response: Response,
-  logReason?: string
+  logReason?: string,
+  logDetail?: string
 ): Promise<string | null> {
   if (response.status < 400) return null;
   try {
     const body = await response.clone().text();
     const logged = logReason
-      ? JSON.stringify({ internal_reason: logReason, ...JSON.parse(body) })
+      ? JSON.stringify({
+          internal_reason: logReason,
+          ...(logDetail ? { internal_detail: logDetail } : {}),
+          ...JSON.parse(body),
+        })
       : body;
     return capText(logged, MAX_LOG_BODY_BYTES);
   } catch {

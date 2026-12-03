@@ -58,6 +58,15 @@ describe("persona fisica name normalization", () => {
     ["RORL900101AB1", "LUZ MARIA DE LA ROSA DE LOS RIOS", "LUZ MARIA", "DE LA ROSA", "DE LOS RIOS"],
     ["ROVJ900101AB1", "MARIA DE JESUS DE LA ROSA VEGA", "MARIA DE JESUS", "DE LA ROSA", "VEGA"],
     ["lopm900101ab1", "maría del carmen lópez pérez", "maría del carmen", "lópez", "pérez"],
+    // Surnames first, as many systems and CSF copies list them.
+    ["LOTJ900101AB1", "LOPEZ TORRES JULIETA SOFIA", "JULIETA SOFIA", "LOPEZ", "TORRES"],
+    ["CUPA900101AB1", "DE LA CRUZ PEREZ ANA", "ANA", "DE LA CRUZ", "PEREZ"],
+    ["LORC900101AB1", "LOPEZ DEL RIO MARIA DEL CARMEN", "MARIA DEL CARMEN", "LOPEZ", "DEL RIO"],
+    // SAT skips MA / J as a first given name, like MARIA / JOSE.
+    ["LOPL900101AB1", "MA LUISA LOPEZ PEREZ", "MA LUISA", "LOPEZ", "PEREZ"],
+    ["GAHL900101AB1", "J LUIS GARCIA HERNANDEZ", "J LUIS", "GARCIA", "HERNANDEZ"],
+    // SAT turns an inconvenient word (PUTO) into PUTX.
+    ["PUTX900101AB1", "OSCAR PUENTE TORRES", "OSCAR", "PUENTE", "TORRES"],
   ])("splits a name with Spanish connectors confirmed by the RFC: %s / %s", (tax_id, taxpayer, name, last, second) => {
     expect(normalizeTicketSubmitFields({ tax_id, taxpayer })).toMatchObject({
       taxpayer_name: name, taxpayer_last_name: last, taxpayer_second_last_name: second,
@@ -75,12 +84,23 @@ describe("persona fisica name normalization", () => {
     ["SAPA900101AB1", "ANA SAN MARTIN PEREZ", "unsupported_particle"],
     ["MAPA900101AB1", "ANA MAC GREGOR PEREZ", "unsupported_particle"],
     ["GAPJ900101AB1", "JUAN GARCIA Y PEREZ LOPEZ", "unsupported_particle"],
-    ["LOPM900101AB1", "DE LA MARIA LOPEZ PEREZ", "misplaced_connector"],
+    ["LOPM900101AB1", "DE LA MARIA LOPEZ PEREZ", "initials_mismatch"],
+    ["LOTX900101AB1", "ANA LOPEZ TORRES", "initials_mismatch"],
+    // Both orders fit the RFC: LUIS LOPEZ LARA vs surnames LUIS LOPEZ, name LARA.
+    ["LULL900101AB1", "LUIS LOPEZ LARA", "ambiguous_name_order"],
     ["LOPM900101AB1", "MARIA LOPEZ PEREZ DE", "misplaced_connector"],
   ])("asks for explicit fields for %s / %s (%s)", (tax_id, taxpayer, logReason) => {
     expect(() => normalizeTicketSubmitFields({ tax_id, taxpayer })).toThrow(expect.objectContaining({
       status: 400, code: "ambiguous_taxpayer_name", type: "validation_error", param: "taxpayer", logReason,
     }));
+  });
+
+  it.each([
+    ["LOTJ900101AB1", "LOPEZ TORRES, JULIETA SOFIA", "rfc=LOTJ words=L… T…, J… S…"],
+    ["PEXL900101AB1", "María de la Luz Pérez", "rfc=PEXL words=MARIA DE LA L… P…"],
+    ["SAPA900101AB1", "ANA SAN MARTIN PEREZ", "rfc=SAPA words=A… SAN M… P…"],
+  ])("logs the rejected name's shape, not the name, for %s / %s", (tax_id, taxpayer, logDetail) => {
+    expect(() => normalizeTicketSubmitFields({ tax_id, taxpayer })).toThrow(expect.objectContaining({ logDetail }));
   });
 
   it("preserves explicit fields, including compound surnames, even when taxpayer differs", () => {
