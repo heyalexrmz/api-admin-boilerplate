@@ -88,6 +88,7 @@ export class ApiError extends Error {
   readonly retryable: boolean;
   readonly retryAfterSeconds?: number;
   readonly logReason?: string;
+  readonly logDetail?: string;
 
   constructor(input: {
     status: number;
@@ -101,6 +102,8 @@ export class ApiError extends Error {
     retryAfterSeconds?: number;
     /** Written to the request log only; never sent to the client or built from personal data. */
     logReason?: string;
+    /** Written to the request log next to logReason; never sent to the client. Holds no full personal data. */
+    logDetail?: string;
   }) {
     super(input.message);
     this.name = "ApiError";
@@ -111,6 +114,7 @@ export class ApiError extends Error {
     this.retryable = input.retryable ?? defaultRetryable(input.status);
     this.retryAfterSeconds = input.retryAfterSeconds;
     this.logReason = input.logReason;
+    this.logDetail = input.logDetail;
   }
 }
 

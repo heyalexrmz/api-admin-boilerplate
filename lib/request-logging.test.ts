@@ -13,20 +13,24 @@ const rejected = new ApiError({
   message: "Rejected.",
   param: "taxpayer",
   logReason: "unsupported_particle",
+  logDetail: "rfc=SAPA words=A… SAN M… P…",
 });
 
 describe("errorResponseBodyForLog", () => {
   it("records the internal reason in the log without exposing it to the client", async () => {
     const response = errorResponse(rejected, "req_1");
 
-    const logged = JSON.parse((await errorResponseBodyForLog(response, rejected.logReason)) ?? "null");
+    const logged = JSON.parse((await errorResponseBodyForLog(response, rejected.logReason, rejected.logDetail)) ?? "null");
 
     expect(logged).toMatchObject({
       internal_reason: "unsupported_particle",
+      internal_detail: "rfc=SAPA words=A… SAN M… P…",
       error: { code: "ambiguous_taxpayer_name" },
       request_id: "req_1",
     });
-    expect(await response.text()).not.toContain("unsupported_particle");
+    const sent = await response.text();
+    expect(sent).not.toContain("unsupported_particle");
+    expect(sent).not.toContain("rfc=SAPA");
   });
 
   it("logs the body unchanged when there is no internal reason", async () => {
